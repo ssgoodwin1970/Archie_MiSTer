@@ -41,7 +41,8 @@ module podule_ide (
 
 // RISC Developments IDE Interface in Podule 0
 reg [7:0] rd_rom[16384];
-initial $readmemh("rtl/riscdevide_rom.hex", rd_rom);
+// MEGA65: plain one-byte-per-line copy of riscdevide_rom.hex, added to the Vivado project
+initial $readmemh("archie_ide_rom.mem", rd_rom);
 
 wire reg_sel  = cpu_sel && cpu_adr[13:10] == 4'hA;
 wire page_sel = cpu_sel && cpu_adr[13:02] == 12'h800 && cpu_we ;
