@@ -246,6 +246,17 @@ end
 // -------------------- virtual floppy drive mechanics ---------------------
 // -------------------------------------------------------------------------
 
+// MEGA65/Vivado: declared here, before their first use below (the original
+// file uses them before it declares them, which leaves implicit, undriven
+// 1-bit nets in tools that do not look ahead)
+reg  [WIDX:0] fdn;
+wire          fd_any = ~&floppy_drive;
+reg           step_in, step_out;
+reg           motor_on /* verilator public */ = 1'b0;
+wire          fd_motor = EXT_MOTOR ? floppy_motor : motor_on;
+reg     [7:0] data_in;
+reg           data_in_strobe;
+
 wire       fdn_index[FD_NUM];
 wire       fdn_ready[FD_NUM];
 wire [6:0] fdn_track[FD_NUM];
@@ -294,15 +305,13 @@ endgenerate
 // ----------------------------- floppy demux ------------------------------
 // -------------------------------------------------------------------------
 
-reg [WIDX:0] fdn;
-always begin
+always @(*) begin
 	integer i;
 	
 	fdn = 0;
 	for(i = FD_NUM-1; i >= 0; i = i - 1) if(!floppy_drive[i]) fdn = i[WIDX:0];
 end
 
-wire       fd_any         = ~&floppy_drive;
 
 wire       fd_index       = fd_any ? fdn_index[fdn]       : 1'b0;
 wire       fd_ready       = fd_any ? fdn_ready[fdn]       : 1'b0;
@@ -334,10 +343,8 @@ localparam MOTOR_IDLE_COUNTER = 4'd10;
 reg [3:0] motor_timeout_index /* verilator public */;
 reg indexD;
 reg busy /* verilator public */;
-reg step_in, step_out;
 reg [3:0] motor_spin_up_sequence /* verilator public */;
 
-wire fd_motor = EXT_MOTOR ? floppy_motor : motor_on;
 
 // consider spin up done either if the motor is not supposed to spin at all or
 // if it's supposed to run and has left the spin up sequence
@@ -799,7 +806,6 @@ always @(posedge clkcpu) begin
 end
 
 // -------------------- CPU data read/write -----------------------
-reg data_in_strobe;
 reg data_in_valid;
 
 function [15:0] crc;
@@ -918,11 +924,9 @@ wire [7:0] status = { (MODEL == 1 || MODEL == 3) ? !floppy_ready : motor_on,
 
 reg [7:0] track /* verilator public */;
 reg [7:0] sector;
-reg [7:0] data_in;
 reg [7:0] data_out;
 
 reg step_dir;
-reg motor_on /* verilator public */ = 1'b0;
 reg data_lost;
 
 // ---------------------------- command register -----------------------   
